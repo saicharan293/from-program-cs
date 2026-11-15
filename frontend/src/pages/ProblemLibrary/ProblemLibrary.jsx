@@ -2,7 +2,12 @@
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
 import "./ProblemLibrary.css";
-import { languages } from "monaco-editor";
+import { 
+    getProblems, 
+    createProblem, 
+    updateProblem, 
+    deleteProblem 
+} from "../../../../backend/ProblemLibrary.Api/services/problemService";
 
 
 const emptyProblem = {
@@ -20,13 +25,9 @@ const emptyProblem = {
 
 function ProblemLibrary() {
 
-    const [problems, setProblems] = useState(() =>{
-        try {
-            return JSON.parse(localStorage.getItem("problemLibrary") || "[]");
-        } catch (error) {
-            return [];
-        }
-    });
+    const [problems, setProblems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("")
 
     const [formData, setFormData] = useState(emptyProblem);
     const [showForm, setShowForm] = useState(false);
@@ -36,8 +37,27 @@ function ProblemLibrary() {
     const [showViewModal, setShowViewModal] = useState(false);
 
     useEffect(() => {
-        localStorage.setItem("problemLibrary", JSON.stringify(problems));
-    }, [problems]);
+        const fetchProblems = async () => {
+            await loadProblems();
+        };
+
+        fetchProblems();
+    }, []);
+
+    const loadProblems = async() =>{
+        try {
+            setLoading(true);
+            setError("");
+
+            const data = await getProblems();
+            setProblems(data);
+        } catch (error) {
+            setError(error.messageo);
+        }
+        finally{
+            setLoading(false);
+        }
+    }
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -61,28 +81,24 @@ function ProblemLibrary() {
         setShowForm(false);
     }
 
-    
-
-    const [code, setCode] = useState("");
-    const [language, setLanguage] = useState("csharp");
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if(editingId != null){
-            setProblems((previous) => 
-                previous.map((problem) => problem.id === editingId ? { ...formData, id: editingId} : problem )
-            );
-        }
-        else {
-            const newProblem = {
-                ...formData,
-                id: Date.now()
-            };
+        try{
+            setError("");
+            if(editingId !== null){
+                await updateProblem(editingId, formData);
+            }
+            else{
+                await createProblem(formData);
+            }
 
-            setProblems((previous) => [newProblem, ...previous]);
+            await loadProblems();
+            resetForm();
         }
-
-        resetForm();
+        catch(error){
+            setError(error.message);
+        }
         // Database saving will be connected later.
         // alert("Form UI is ready. Saving functionality will be added next.");
     };
@@ -94,16 +110,19 @@ function ProblemLibrary() {
         setShowForm(true);
     } 
     
-    const handleDelete = (id) =>{
+    const handleDelete = async (id) =>{
         const confirm = window.confirm("Are you sure you want to delete this problem?");
         if(!confirm) return;
 
-        setProblems((previous) => 
-            previous.filter((problem) => problem.id != id)
-        );
-
-        if(editingId == id){
-            resetForm();
+        try {
+            setError("");
+            await deleteProblem(id);
+            await loadProblems();
+            if(editingId == id){
+                resetForm();
+            }
+        } catch (error) {
+            setError(error.message);
         }
     }
 
@@ -142,7 +161,7 @@ function ProblemLibrary() {
                 <button
                     className="add-problem-btn"
                     onClick={() =>{
-                        setShowForm({
+                        setFormData({
                             ...emptyProblem, 
                             practicedDate: new Date().toISOString().slice(0, 10) 
                         });
@@ -334,6 +353,14 @@ function ProblemLibrary() {
                         </form>
                     </section>
                 </div>
+            )}
+
+            {loading && (
+                <p>Loading problems...</p>
+            )}
+
+            {error && (
+                <p className="error-message">{error}</p>
             )}
 
             <section className="saved-problem">
