@@ -1,10 +1,9 @@
-using Microsoft.EntityFrameworkCore;
+
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using ProblemLibrary.Api.Configuration;
 using ProblemLibrary.Api.Data;
 using ProblemLibrary.Api.Services;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,11 +13,12 @@ if (builder.Environment.IsDevelopment())
     DotNetEnv.Env.Load();
 }
 
-// Map MongoDB environment variable to your settings
+// Configure MongoDB connection string
 builder.Configuration["MongoDbSettings:ConnectionString"] =
     Environment.GetEnvironmentVariable("MONGODB_URI")
     ?? string.Empty;
 
+// Gemini HTTP client
 builder.Services.AddHttpClient("Gemini", client =>
 {
     client.BaseAddress = new Uri(
@@ -26,18 +26,12 @@ builder.Services.AddHttpClient("Gemini", client =>
     );
 });
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// Register API services
 builder.Services.AddOpenApi();
-
 builder.Services.AddControllers();
-
 builder.Services.AddSwaggerGen();
 
-//builder.Services.AddDbContext<ApplicationDbContext>(options =>
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
-//);
-
+// MongoDB services
 builder.Services.AddSingleton<MongoDbContext>();
 builder.Services.AddScoped<ProblemMigrationService>();
 builder.Services.AddScoped<GeminiService>();
@@ -55,19 +49,19 @@ builder.Services.AddSingleton<IMongoClient>(serviceProvider =>
     return new MongoClient(settings.ConnectionString);
 });
 
-
 builder.Services.AddSingleton<IMongoDatabase>(serviceProvider =>
 {
     var settings = serviceProvider
         .GetRequiredService<IOptions<MongoDbSettings>>()
         .Value;
 
-    var client = serviceProvider.GetRequiredService<IMongoClient>();
+    var client = serviceProvider
+        .GetRequiredService<IMongoClient>();
 
     return client.GetDatabase(settings.DatabaseName);
 });
 
-
+// CORS for local React development
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactFrontend", policy =>
@@ -77,32 +71,33 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
-}); ;
+});
 
 var app = builder.Build();
 
-builder.Configuration.AddEnvironmentVariables();
+// HTTPS redirection
+app.UseHttpsRedirection();
 
-builder.Configuration["MongoDbSettings:ConnectionString"] =
-    Environment.GetEnvironmentVariable("MONGODB_URI");
+// Serve React static files from wwwroot
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
-builder.Configuration["GeminiApiKey"] =
-    Environment.GetEnvironmentVariable("GEMINI_API_KEY");
-
+// CORS
 app.UseCors("ReactFrontend");
 
-// Configure the HTTP request pipeline.
+// Swagger
 if (app.Environment.IsDevelopment() ||
     builder.Configuration.GetValue<bool>("EnableSwagger"))
 {
     app.MapOpenApi();
-
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-
+// API controllers
 app.MapControllers();
+
+// React SPA fallback
+app.MapFallbackToFile("index.html");
 
 app.Run();

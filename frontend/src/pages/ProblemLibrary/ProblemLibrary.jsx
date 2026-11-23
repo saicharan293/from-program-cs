@@ -8,7 +8,7 @@ import {
     updateProblem, 
     deleteProblem, 
     generateProblemMetaData
-} from "../../../../backend/ProblemLibrary.Api/services/problemService";
+} from "../../services/problemService";
 
 
 const emptyProblem = {

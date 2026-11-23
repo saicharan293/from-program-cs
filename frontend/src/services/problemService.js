@@ -1,5 +1,5 @@
 
-const API_URL = "https://localhost:7235/api/Problems";
+const API_URL = "/api/Problems";
 
 // GET ALL PROBLEMS
 export const getProblems = async() => {
