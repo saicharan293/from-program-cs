@@ -6,7 +6,8 @@ import {
     getProblems, 
     createProblem, 
     updateProblem, 
-    deleteProblem 
+    deleteProblem, 
+    generateProblemMetaData
 } from "../../../../backend/ProblemLibrary.Api/services/problemService";
 
 
@@ -35,6 +36,7 @@ function ProblemLibrary() {
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedProblem, setSelectedProblem] = useState(null);
     const [showViewModal, setShowViewModal] = useState(false);
+    const [generatingMetadata, setGeneratingMetadata] = useState(false);
 
     useEffect(() => {
         const fetchProblems = async () => {
@@ -73,6 +75,33 @@ function ProblemLibrary() {
         setShowViewModal(true);
     }
 
+    const handleGenerateMetadata = async () => {
+        if (editingId === null) {
+            setError("Save the problem before generating metadata.");
+            return;
+        }
+
+        try {
+            setGeneratingMetadata(true);
+            setError("");
+
+            const metadata = await generateProblemMetaData(editingId);
+
+            setFormData(previous => ({
+                ...previous,
+                title: metadata.title,
+                statement: metadata.statement,
+                explanation: metadata.explanation,
+                timeComplexity: metadata.timeComplexity,
+                spaceComplexity: metadata.spaceComplexity
+            }));
+
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setGeneratingMetadata(false);
+        }
+    };
 
     const resetForm = () => {
         setFormData({...emptyProblem, practicedDate: new Date().toISOString().slice(0, 10)});
@@ -180,6 +209,15 @@ function ProblemLibrary() {
                             <h2>{editingId != null ? "Edit Problem" : "Add a New Problem"}</h2>
                             <p>Record the problem and how you approached it.</p>
                         </div>
+                        {editingId !== null && (
+                            <button
+                                type="button"
+                                onClick={handleGenerateMetadata}
+                                disabled={generatingMetadata}
+                            >
+                                {generatingMetadata ? "Generating..." : "Generate with AI"}
+                            </button>
+                        )}
 
                         <form className="problem-form" onSubmit={handleSubmit}>
 
@@ -248,6 +286,7 @@ function ProblemLibrary() {
 
                             <div className="form-group">
                                 <label>Solution Code *</label>
+
 
                                 <div className="code-editor-container">
                                     <Editor

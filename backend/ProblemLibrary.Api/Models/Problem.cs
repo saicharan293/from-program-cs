@@ -1,8 +1,13 @@
-﻿namespace ProblemLibrary.Api.Models
+﻿using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+
+namespace ProblemLibrary.Api.Models
 {
     public class Problem
     {
-        public int Id { get; set; }
+        [BsonId]
+        [BsonRepresentation(BsonType.ObjectId)]
+        public string Id { get; set; } = null!;
         public string Title { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
         public string Language { get; set; } = "csharp";
@@ -13,7 +18,7 @@
         public string? TimeComplexity { get; set; }
         public string? SpaceComplexity {  get; set; }
         public string? LeetcodeUrl { get; set; }
-        public DateOnly PracticedDate { get; set; }
+        public DateOnly? PracticedDate { get; set; }
         public string? SolutionFilePath { get; set; }
     }
 }

@@ -67,3 +67,20 @@ export const deleteProblem = async(id) => {
         throw new Error("Failed to delete problem.")
     }
 };
+
+// GENERATE META DATA
+export const generateProblemMetaData = async(id) => {
+    const response = await fetch(
+        `${API_URL}/${id}/generate-metadata`,
+        {
+            method: "POST"
+        }
+    );
+
+    if (!response.ok) {
+        const errorMessage = await response.text();
+        throw new Error(errorMessage || "Failed to generate metadata.");
+    }
+
+    return await response.json();
+}

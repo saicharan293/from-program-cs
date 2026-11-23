@@ -43,3 +43,13 @@ dist-ssr/
 
 # IDE
 .vscode/
+
+
+bin/
+obj/
+.git/
+.vs/
+.vscode/
+.env
+*.user
+*.suo

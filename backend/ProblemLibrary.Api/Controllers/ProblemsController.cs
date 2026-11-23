@@ -1,8 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 using ProblemLibrary.Api.Data;
 using ProblemLibrary.Api.DTOs;
 using ProblemLibrary.Api.Models;
+using ProblemLibrary.Api.Services;
 
 namespace ProblemLibrary.Api.Controllers
 {
@@ -11,12 +13,18 @@ namespace ProblemLibrary.Api.Controllers
     [Route("api/[controller]")]
     public class ProblemsController : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
+        //private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _environment;
-        public ProblemsController(ApplicationDbContext context, IWebHostEnvironment environment)
+        private readonly MongoDbContext _context;
+
+        private readonly ProblemMigrationService _migrationService;
+        private readonly GeminiService _geminiService;
+        public ProblemsController(MongoDbContext context, IWebHostEnvironment environment, ProblemMigrationService problemMigrationService, GeminiService geminiService)
         {
             _context = context;
             _environment = environment;
+            _migrationService = problemMigrationService;
+            _geminiService = geminiService;
         }
 
         [HttpPost]
@@ -47,10 +55,12 @@ namespace ProblemLibrary.Api.Controllers
                 return BadRequest("Unsupported programming language.");
             }
 
-            var lastSerial = await _context.Problems
-                .Where(p => p.Category == category)
-                .Select(p => (int?)p.SerialNumber)
-                .MaxAsync() ?? 0;
+            var lastProblem = await _context.Problems
+                .Find(p => p.Category == category)
+                .SortByDescending(p => p.SerialNumber)
+                .FirstOrDefaultAsync();
+
+            var lastSerial = lastProblem?.SerialNumber ?? 0;
 
             var nextSerial = lastSerial + 1;
             var folderNo = nextSerial.ToString("D3");
@@ -85,8 +95,7 @@ namespace ProblemLibrary.Api.Controllers
 
             try
             {
-                _context.Problems.Add(problem);
-                await _context.SaveChangesAsync();
+                _context.Problems.InsertOneAsync(problem);
             }
             catch
             {
@@ -112,9 +121,10 @@ namespace ProblemLibrary.Api.Controllers
         public async Task<IActionResult> GetAll()
         {
             var problems = await _context.Problems
-            .OrderBy(p => p.Category)
-            .ThenBy(p => p.SerialNumber)
-            .ToListAsync();
+                .Find(_ => true)
+                .SortBy(p => p.Category)
+                .ThenBy(p => p.SerialNumber)
+                .ToListAsync();
 
             var response = new List<ProblemResponseDto>();
 
@@ -126,11 +136,13 @@ namespace ProblemLibrary.Api.Controllers
             return Ok(response);
         }
 
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById (int id)
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById (string id)
         {
             var problem = await _context.Problems
-                .FirstOrDefaultAsync(p => p.Id == id);
+                .Find(p => p.Id == id)
+                .FirstOrDefaultAsync();
+                
             
             if(problem == null)
             {
@@ -161,14 +173,21 @@ namespace ProblemLibrary.Api.Controllers
                 TimeComplexity = problem.TimeComplexity,
                 SpaceComplexity = problem.SpaceComplexity,
                 LeetcodeUrl = problem.LeetcodeUrl,
-                PracticedDate = problem.PracticedDate
+                PracticedDate = problem.PracticedDate,
+                SolutionFilePath = problem.SolutionFilePath
             };
         }
 
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, CreateProblemDto request)
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(string id, CreateProblemDto request)
         {
-            var problem = await _context.Problems.FirstOrDefaultAsync(p => p.Id == id);
+            if(!MongoDB.Bson.ObjectId.TryParse(id, out _))
+            {
+                return BadRequest("Invalid Problem Id");
+            }
+
+
+            var problem = await _context.Problems.Find(p => p.Id == id).FirstOrDefaultAsync();
 
             if(problem == null) return NotFound($"Problem with Id {id} was not found.");
 
@@ -201,10 +220,12 @@ namespace ProblemLibrary.Api.Controllers
 
             if(problem.Category != category)
             {
-                var lastSerial = await _context.Problems
-                    .Where(p => p.Category == category)
-                    .Select(p => (int?)p.SerialNumber)
-                    .MaxAsync() ?? 0;
+                var lastProblem = await _context.Problems
+                    .Find(p => p.Category == category)
+                    .SortByDescending(p => p.SerialNumber)
+                    .FirstOrDefaultAsync();
+
+                var lastSerial = lastProblem?.SerialNumber ?? 0;
                 
                 serialNumber = lastSerial + 1;
             }
@@ -240,7 +261,18 @@ namespace ProblemLibrary.Api.Controllers
 
             try
             {
-                await _context.SaveChangesAsync();
+                //await _context.SaveChangesAsync();
+                var result = await _context.Problems.ReplaceOneAsync( p => p.Id == id, problem );
+
+                if(result.MatchedCount == 0)
+                {
+                    if(!string.Equals(oldPath, fullPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        System.IO.File.Delete(fullPath);
+                    }
+
+                    return NotFound($"Problem with Id {id} was not found.");
+                }
             }
             catch
             {
@@ -264,11 +296,18 @@ namespace ProblemLibrary.Api.Controllers
         }
 
 
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(string id)
         {
+
+            if(!MongoDB.Bson.ObjectId.TryParse(id, out _))
+            {
+                return BadRequest("Invalid problem ID.");
+            }
+
+
             // 1. Find the problem
-            var problem = await _context.Problems.FirstOrDefaultAsync(p => p.Id == id);
+            var problem = await _context.Problems.Find(p => p.Id == id).FirstOrDefaultAsync();
 
             if (problem == null)
             {
@@ -291,8 +330,12 @@ namespace ProblemLibrary.Api.Controllers
             }
 
             // 4. Delete the database record
-            _context.Problems.Remove(problem);
-            await _context.SaveChangesAsync();
+            var result = await _context.Problems.DeleteOneAsync(p => p.Id == id);
+
+            if(result.DeletedCount == 0)
+            {
+                return NotFound($"Problem with ID {id} was not found.");
+            }
 
             // 5. Delete the physical solution file
             if (System.IO.File.Exists(fullPath))
@@ -302,6 +345,95 @@ namespace ProblemLibrary.Api.Controllers
 
             return NoContent();
         }
+
+        [HttpPost("migrate-solutions")]
+        public async Task<IActionResult> MigrateSolutions()
+        {
+            var importedCount =
+                await _migrationService.MigrateSolutionsAsync();
+
+            return Ok(new
+            {
+                Message = "Migration completed successfully.",
+                ImportedCount = importedCount
+            });
+        }
+
+        [HttpGet("test-gemini")]
+        public async Task<IActionResult> TestGemini( [FromServices] GeminiService geminiService)
+        {
+            var result = await geminiService.GenerateTextAsync("Explain what a HashSet is in C# in two simple sentences.");
+
+            return Ok(new
+            {
+                Message = "Gemini connection successful!",
+                Response = result
+            });
+        }
+
+
+        [HttpPost("{id}/generate-metadata")]
+        public async Task<IActionResult> GenerateMetadata(string id)
+        {
+            // 1. Find the problem in MongoDB
+            var problem = await _context.Problems
+                .Find(p => p.Id == id)
+                .FirstOrDefaultAsync();
+
+            if (problem == null)
+            {
+                return NotFound($"Problem with ID {id} was not found.");
+            }
+
+            // 2. Check whether the solution file path exists
+            if (string.IsNullOrWhiteSpace(problem.SolutionFilePath))
+            {
+                return BadRequest("Solution file path is missing.");
+            }
+
+            // 3. Resolve the relative path to an absolute path
+            var solutionPath = Path.GetFullPath(
+                Path.Combine(
+                    _environment.ContentRootPath,
+                    problem.SolutionFilePath
+                )
+            );
+
+            // 4. Ensure the file is inside the Solutions directory
+            var solutionsRoot = Path.GetFullPath(
+                Path.Combine(_environment.ContentRootPath, "Solutions")
+            );
+
+            var relativePath = Path.GetRelativePath(
+                solutionsRoot,
+                solutionPath
+            );
+
+            if (relativePath == ".." ||
+                relativePath.StartsWith(
+                    ".." + Path.DirectorySeparatorChar,
+                    StringComparison.Ordinal) ||
+                Path.IsPathRooted(relativePath))
+            {
+                return BadRequest("Invalid solution file path.");
+            }
+
+            // 5. Check whether the file exists
+            if (!System.IO.File.Exists(solutionPath))
+            {
+                return NotFound("Solution source file was not found.");
+            }
+
+            // 6. Read the actual C# source code
+            var sourceCode = await System.IO.File.ReadAllTextAsync(solutionPath);
+
+            // 7. Ask Gemini to generate metadata
+            var metadata = await _geminiService.GenerateMetadataAsync(sourceCode);
+
+            // 8. Return the generated draft
+            return Ok(metadata);
+        }
+
 
     }
 }
