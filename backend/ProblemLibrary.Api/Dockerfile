@@ -26,9 +26,10 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-# Configure ASP.NET Core port
+# Default port for local Docker testing
 ENV ASPNETCORE_HTTP_PORTS=10000
 
 EXPOSE 10000
 
-ENTRYPOINT ["dotnet", "ProblemLibrary.Api.dll"]
+# Use Render's PORT when available; otherwise use 10000
+ENTRYPOINT ["sh", "-c", "dotnet ProblemLibrary.Api.dll --urls http://0.0.0.0:${PORT:-10000}"]
