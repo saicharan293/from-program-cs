@@ -22,19 +22,21 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 
 WORKDIR /src
 
-COPY backend/ProblemLibrary.Api/ProblemLibrary.Api.csproj backend/ProblemLibrary.Api/
-
-RUN dotnet restore backend/ProblemLibrary.Api/ProblemLibrary.Api.csproj
-
 COPY backend/ProblemLibrary.Api/ backend/ProblemLibrary.Api/
 
 WORKDIR /src/backend/ProblemLibrary.Api
 
+# Remove any copied Windows build artifacts
+RUN rm -rf obj bin
+
+# Restore packages inside Linux
+RUN dotnet restore ProblemLibrary.Api.csproj
+
+# Publish using Linux-generated assets
 RUN dotnet publish ProblemLibrary.Api.csproj \
     -c Release \
     -o /app/publish \
     --no-restore
-
 
 # ==========================================
 # Stage 3: Final production image

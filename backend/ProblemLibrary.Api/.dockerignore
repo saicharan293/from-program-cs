@@ -7,3 +7,12 @@ obj/
 *.user
 *.suo
 .git/
+
+**/bin/
+**/obj/
+**/node_modules/
+**/.vs/
+**/.vscode/
+**/.env
+**/.git/
+**/publish/

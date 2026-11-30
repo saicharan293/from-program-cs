@@ -28,5 +28,11 @@
   <ItemGroup>
 	  <Compile Remove="Solutions/**/*.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="Solutions/**/*">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
 
 </Project>
