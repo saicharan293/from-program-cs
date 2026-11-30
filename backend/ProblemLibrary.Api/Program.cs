@@ -13,10 +13,17 @@ if (builder.Environment.IsDevelopment())
     DotNetEnv.Env.Load();
 }
 
-// Configure MongoDB connection string
-builder.Configuration["MongoDbSettings:ConnectionString"] =
-    Environment.GetEnvironmentVariable("MONGODB_URI")
-    ?? string.Empty;
+// ==========================================
+// MongoDB Configuration
+// ==========================================
+var mongoConnectionString =
+    Environment.GetEnvironmentVariable("MONGODB_URI");
+
+if (!string.IsNullOrWhiteSpace(mongoConnectionString))
+{
+    builder.Configuration["MongoDbSettings:ConnectionString"] =
+        mongoConnectionString;
+}
 
 // Gemini HTTP client
 builder.Services.AddHttpClient("Gemini", client =>
@@ -61,7 +68,9 @@ builder.Services.AddSingleton<IMongoDatabase>(serviceProvider =>
     return client.GetDatabase(settings.DatabaseName);
 });
 
+// ================================
 // CORS for local React development
+// ================================
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactFrontend", policy =>
@@ -73,10 +82,10 @@ builder.Services.AddCors(options =>
     });
 });
 
+// ===============================
+// Build Application
+// ==========================================
 var app = builder.Build();
-
-// HTTPS redirection
-app.UseHttpsRedirection();
 
 // Serve React static files from wwwroot
 app.UseDefaultFiles();
@@ -97,7 +106,19 @@ if (app.Environment.IsDevelopment() ||
 // API controllers
 app.MapControllers();
 
-// React SPA fallback
-app.MapFallbackToFile("index.html");
+// Health Check
+app.MapGet("/health", () => Results.Ok("Healthy"));
+
+// ==========================================
+// API Fallback - Return 404 for unknown API routes
+// ==========================================
+app.MapFallback("/api/{**path}", () =>
+    Results.NotFound(new { message = "API endpoint not found" })
+);
+
+// ==========================================
+// React SPA Fallback
+// ==========================================
+app.MapFallbackToFile("{*path:nonfile}", "index.html");
 
 app.Run();
