@@ -544,6 +544,63 @@
     margin-bottom: 20px;
 }
 
+.generate-ai-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 10px 18px;
+    margin: 12px 0;
+
+    background: rgba(125, 211, 252, 0.1);
+    color: #7dd3fc;
+
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.generate-ai-btn:hover:not(:disabled) {
+    background: #7dd3fc;
+    color: #0b0f19;
+    border-color: #7dd3fc;
+    box-shadow: 0 0 14px rgba(125, 211, 252, 0.2);
+    transform: translateY(-2px);
+}
+
+.generate-ai-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.generate-ai-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Loading spinner */
+.ai-spinner {
+    width: 14px;
+    height: 14px;
+
+    border: 2px solid rgba(125, 211, 252, 0.3);
+    border-top-color: #7dd3fc;
+    border-radius: 50%;
+
+    animation: ai-spin 0.7s linear infinite;
+}
+
+@keyframes ai-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 /* Close button */
 .modal-close-btn {
     background: transparent;

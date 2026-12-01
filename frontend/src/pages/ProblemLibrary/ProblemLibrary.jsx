@@ -212,10 +212,21 @@ function ProblemLibrary() {
                         {editingId !== null && (
                             <button
                                 type="button"
+                                className="generate-ai-btn"
                                 onClick={handleGenerateMetadata}
                                 disabled={generatingMetadata}
                             >
-                                {generatingMetadata ? "Generating..." : "Generate with AI"}
+                                {generatingMetadata ? (
+                                    <>
+                                        <span className="ai-spinner"></span>
+                                        "Generating..." 
+                                    </>
+                                ) : (
+                                    <>
+                                        <span>✦</span>
+                                        "Generate with AI"
+                                    </>
+                                )}
                             </button>
                         )}
 
