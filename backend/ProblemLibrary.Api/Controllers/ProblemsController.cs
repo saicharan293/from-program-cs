@@ -156,6 +156,11 @@ namespace ProblemLibrary.Api.Controllers
         {
             var fullPath = Path.Combine(_environment.ContentRootPath, problem.SolutionFilePath ?? string.Empty);
 
+            Console.WriteLine("Content Root: " + _environment.ContentRootPath);
+            Console.WriteLine("Solution Path: " + problem.SolutionFilePath);
+            Console.WriteLine("Full Path: " + fullPath);
+            Console.WriteLine("File Exists: " + System.IO.File.Exists(fullPath));
+
             var code = System.IO.File.Exists(fullPath)
                 ? System.IO.File.ReadAllText(fullPath)
                 : string.Empty;
