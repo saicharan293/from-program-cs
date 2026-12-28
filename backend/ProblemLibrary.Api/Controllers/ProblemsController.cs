@@ -154,12 +154,15 @@ namespace ProblemLibrary.Api.Controllers
 
         private ProblemResponseDto MapToResponse(Problem problem)
         {
-            var fullPath = Path.Combine(_environment.ContentRootPath, problem.SolutionFilePath ?? string.Empty);
+            var relativePath = problem.SolutionFilePath?
+                .Replace('\\', Path.DirectorySeparatorChar)
+                .Replace('/', Path.DirectorySeparatorChar);
 
-            Console.WriteLine("Content Root: " + _environment.ContentRootPath);
-            Console.WriteLine("Solution Path: " + problem.SolutionFilePath);
-            Console.WriteLine("Full Path: " + fullPath);
-            Console.WriteLine("File Exists: " + System.IO.File.Exists(fullPath));
+
+            var fullPath = Path.Combine(
+                AppContext.BaseDirectory,
+                relativePath ?? string.Empty
+            );
 
             var code = System.IO.File.Exists(fullPath)
                 ? System.IO.File.ReadAllText(fullPath)
