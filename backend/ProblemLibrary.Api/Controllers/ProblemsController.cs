@@ -186,6 +186,53 @@ namespace ProblemLibrary.Api.Controllers
             };
         }
 
+        private async Task<List<ProblemResponseDto>> GetAllProblemsAsync()
+        {
+            var problems = await _context.Problems
+                .Find(_ => true)
+                .SortBy(p => p.Category)
+                .ThenBy(p => p.SerialNumber)
+                .ToListAsync();
+
+            return problems
+                .Select(MapToResponse)
+                .ToList();
+        }
+
+        [HttpGet("test-readme")]
+        public async Task<IActionResult> TestReadme()
+        {
+            var problems = await GetAllProblemsAsync();
+
+            var generatedProblems = new List<object>();
+
+            foreach (var problem in problems)
+            {
+                if (string.IsNullOrWhiteSpace(problem.Code))
+                    continue;
+
+                var metadata = await _geminiService.GenerateMetadataAsync(problem.Code);
+
+                generatedProblems.Add(new
+                {
+                    problem.Title,
+                    problem.Category,
+                    metadata.Statement,
+                    problem.Code,
+                    metadata.Explanation,
+                    metadata.TimeComplexity,
+                    metadata.SpaceComplexity
+                });
+            }
+
+            return Ok(new
+            {
+                TotalProblems = problems.Count,
+                GeneratedProblems = generatedProblems.Count,
+                Problems = generatedProblems
+            });
+        }
+
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(string id, CreateProblemDto request)
         {

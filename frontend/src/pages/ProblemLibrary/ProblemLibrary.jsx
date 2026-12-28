@@ -435,11 +435,11 @@ function ProblemLibrary() {
                     </div>
                 ) : (
                     <div className="problem-list">
-                        {filteredProblems.map((problem) => (
+                        {filteredProblems.map((problem, idx) => (
                             <article className="problem-card" key={problem.id}>
                                 <div className="problem-card-top">
                                     <div>
-                                        <h3>{problem.title}</h3>
+                                        <h3><span>{idx+1}.</span> {problem.title}</h3>
                                         <div className="problem-meta">
                                             <span>{problem.category}</span>
                                             <span>{problem.language === "csharp" ? "C#"  : problem.language}</span>

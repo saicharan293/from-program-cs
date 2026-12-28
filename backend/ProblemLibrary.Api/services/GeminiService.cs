@@ -75,8 +75,7 @@ namespace ProblemLibrary.Api.Services
         }
 
 
-        public async Task<GeneratedProblemMetadata> GenerateMetadataAsync(
-            string sourceCode)
+        public async Task<GeneratedProblemMetadata> GenerateMetadataAsync( string sourceCode)
         {
             var prompt = $"""
                 You are an experienced programming interviewer
@@ -115,52 +114,70 @@ namespace ProblemLibrary.Api.Services
 
             var client = _httpClientFactory.CreateClient("Gemini");
 
-            var request = new HttpRequestMessage( HttpMethod.Post, $"v1beta/models/{model}:generateContent");
+            HttpResponseMessage response = null!;
 
-            request.Headers.Add("x-goog-api-key", apiKey);
-
-            request.Content = JsonContent.Create(new
+            for (int attempt = 1; attempt <= 3; attempt++)
             {
-                contents = new[]
+                // Create a new request for every attempt
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"v1beta/models/{model}:generateContent");
+
+                request.Headers.Add("x-goog-api-key", apiKey);
+
+                request.Content = JsonContent.Create(new
                 {
-                    new
+                    contents = new[]
                     {
-                        parts = new[]
+                        new
                         {
-                            new { text = prompt }
+                            parts = new[]
+                            {
+                                new { text = prompt }
+                            }
+                        }
+                    },
+                    generationConfig = new
+                    {
+                        responseMimeType = "application/json",
+                        responseSchema = new
+                        {
+                            type = "OBJECT",
+                            properties = new
+                            {
+                                title = new { type = "STRING" },
+                                statement = new { type = "STRING" },
+                                explanation = new { type = "STRING" },
+                                timeComplexity = new { type = "STRING" },
+                                spaceComplexity = new { type = "STRING" }
+                            },
+                            required = new[]
+                            {
+                                "title",
+                                "statement",
+                                "explanation",
+                                "timeComplexity",
+                                "spaceComplexity"
+                            }
                         }
                     }
-                },
-                generationConfig = new
-                {
-                    responseMimeType = "application/json",
-                    responseSchema = new
-                    {
-                        type = "OBJECT",
-                        properties = new
-                        {
-                            title = new { type = "STRING" },
-                            statement = new { type = "STRING" },
-                            explanation = new { type = "STRING" },
-                            timeComplexity = new { type = "STRING" },
-                            spaceComplexity = new { type = "STRING" }
-                        },
-                        required = new[]
-                        {
-                            "title",
-                            "statement",
-                            "explanation",
-                            "timeComplexity",
-                            "spaceComplexity"
-                        }
-                    }
-                }
-            });
+                });
 
-            var response = await client.SendAsync(request);
+                response = await client.SendAsync(request);
 
-            var responseBody =  await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                    break;
 
+                if ((int)response.StatusCode != 429 &&
+                    (int)response.StatusCode != 500 &&
+                    (int)response.StatusCode != 503)
+                    break;
+
+                if (attempt == 3)
+                    break;
+
+                await Task.Delay(TimeSpan.FromSeconds(attempt * 3));
+            }
+
+            var responseBody = await response.Content.ReadAsStringAsync();
             if (!response.IsSuccessStatusCode)
             {
                 throw new HttpRequestException( $"Gemini API error: {responseBody}");

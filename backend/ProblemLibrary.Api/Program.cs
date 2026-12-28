@@ -31,6 +31,8 @@ builder.Services.AddHttpClient("Gemini", client =>
     client.BaseAddress = new Uri(
         "https://generativelanguage.googleapis.com/"
     );
+
+    client.Timeout = TimeSpan.FromMinutes(3);
 });
 
 // Register API services
