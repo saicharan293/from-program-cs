@@ -19,6 +19,7 @@ function Sidebar({ isMobileMenuOpen, onClose }) {
     { to: "/request-pipeline", label: "Request Pipeline", short: "RP" },
     { to: "/routing", label: "Routing", short: "RO" },
     { to: "/problems", label: "Problem Library", short: "PL" },
+    { to: "/tcs", label: "Time Space Complexity", short: "TSC"}
   ]
 
   return (

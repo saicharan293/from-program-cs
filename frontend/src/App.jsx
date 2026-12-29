@@ -15,6 +15,7 @@ import AspNetCore from './pages/AspNetCore/AspNetCore'
 import RequestPipeline from './pages/RequestPipeline/RequestPipeline'
 import Routing from './pages/Routing/Routing'
 import ProblemLibrary from './pages/ProblemLibrary/ProblemLibrary'
+import TimeSpaceComplexity from './pages/TimeSpaceComplexity/TimeSpaceComplexity'
 
 const App = () => {
 
@@ -42,6 +43,7 @@ const App = () => {
             <Route path="/request-pipeline" element={<RequestPipeline />} />
             <Route path="/routing" element={<Routing />} />
             <Route path="/problems" element={<ProblemLibrary />} />
+            <Route path="/tcs" element={<TimeSpaceComplexity />} />
           </Routes>
         </main>
       </div>
