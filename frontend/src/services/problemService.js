@@ -1,5 +1,5 @@
 
-const API_URL = "/api/Problems";
+const API_URL = "http://localhost:5102/api/Problems";
 
 // GET ALL PROBLEMS
 export const getProblems = async() => {
@@ -9,7 +9,11 @@ export const getProblems = async() => {
         throw new Error("Failed to fetch problems.");
     }
 
-    return await response.json();
+    const problems = await response.json();
+
+    return problems.sort((a, b) =>
+        new Date(b.practicedDate) - new Date(a.practicedDate)
+    );
 }
 
 // GET PROBLEM BY ID
