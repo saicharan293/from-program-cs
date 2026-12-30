@@ -9,6 +9,7 @@ import {
     deleteProblem, 
     generateProblemMetaData
 } from "../../services/problemService";
+import { useLoading } from "../../hooks/useLoading";
 
 
 const emptyProblem = {
@@ -27,7 +28,8 @@ const emptyProblem = {
 function ProblemLibrary() {
 
     const [problems, setProblems] = useState([]);
-    const [loading, setLoading] = useState(true);
+    // const [loading, setLoading] = useState(true);
+    const { showLoader, hideLoader } = useLoading();
     const [error, setError] = useState("")
 
     const [formData, setFormData] = useState(emptyProblem);
@@ -48,7 +50,7 @@ function ProblemLibrary() {
 
     const loadProblems = async() =>{
         try {
-            setLoading(true);
+            showLoader();
             setError("");
 
             const data = await getProblems();
@@ -57,7 +59,7 @@ function ProblemLibrary() {
             setError(error.messageo);
         }
         finally{
-            setLoading(false);
+            hideLoader();
         }
     }
 
@@ -405,9 +407,9 @@ function ProblemLibrary() {
                 </div>
             )}
 
-            {loading && (
+            {/* {loading && (
                 <p>Loading problems...</p>
-            )}
+            )} */}
 
             {error && (
                 <p className="error-message">{error}</p>
