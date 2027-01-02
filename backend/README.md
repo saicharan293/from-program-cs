@@ -20,10 +20,10 @@ revisit within 24 hours.
 
 Re-solve in one pass with the right structure; keep the old and new versions side by side.
 
-- [ ] Arrays 3 — Print Duplicate Elements (was `O(n^2)`, redo with `HashSet`)
-- [ ] Arrays 4 — Count Occurrences (was `O(n^2)`, redo with `Dictionary`)
-- [ ] Arrays 10 — Remove Duplicates (was `List.Contains`, redo with `HashSet`)
-- [ ] Strings 2 — String In-Place Reversal (redo with `char[]`, compare to `StringBuilder`)
+- [x] Arrays 3 — Print Duplicate Elements (was `O(n^2)`, redo with `HashSet`)
+- [x] Arrays 4 — Count Occurrences (was `O(n^2)`, redo with `Dictionary`)
+- [x] Arrays 10 — Remove Duplicates (was `List.Contains`, redo with `HashSet`)
+- [x] Strings 2 — String In-Place Reversal (redo with `char[]`, compare to `StringBuilder`)
 
 Also: re-read all 46 rows of `data-updated.md` and write your own complexity for each before
 checking the stored value. Fix any row that is wrong.
@@ -32,11 +32,11 @@ checking the stored value. Fix any row that is wrong.
 
 ## Stage 2 — Hash structures (10)
 
-- [ ] Two Sum
-- [ ] Group Anagrams
-- [ ] Contains Duplicate II
-- [ ] Longest Consecutive Sequence
-- [ ] Intersection of Two Arrays
+- [x] Two Sum
+- [x] Group Anagrams
+- [x] Contains Duplicate II
+- [x] Longest Consecutive Sequence
+- [x] Intersection of Two Arrays
 - [ ] Valid Sudoku
 - [ ] Product of Array Except Self
 - [ ] Subarray Sum Equals K
